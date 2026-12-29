@@ -115,7 +115,10 @@ function away(i){Object.assign(S[i],{away:!S[i].away,rate:"",next:""});draw()}
 function go(p){page=p;draw();scrollTo(0,0)}
 async function send(){const w=S.find(s=>!s.away&&!s.rate);if(w)return toast("لم تُقيّم بعد: "+w.n);if(busy)return;busy=true;
 try{const b=db.batch(),d=today();S.forEach(s=>b.set(days(s.id).doc(d),{date:d,sentAt:Date.now(),st:s.away?"a":"p",rate:s.rate,done:s.away?"":s.done,next:s.away?s.done:next(s)},{merge:true}));
-let ok=false;const c=b.commit().then(()=>ok=true);await Promise.race([c,new Promise(r=>setTimeout(r,8000))]);toast(ok?"حُفظت الحصة، جزاك الله خيرًا":"لم يتأكد الإرسال، تحقق من الإنترنت وأبقِ الصفحة مفتوحة")}catch(e){fail(e)}busy=false}
+let ok=false;const c=b.commit().then(()=>ok=true);await Promise.race([c,new Promise(r=>setTimeout(r,8000))]);if(!ok)toast("لم يتأكد الإرسال، تحقق من الإنترنت وأبقِ الصفحة مفتوحة");else{toast("حُفظت الحصة، جارٍ إشعار الأولياء…");
+try{let n=0;for(let i=0;i<S.length;i+=10)n+=await notify({date:d,students:S.slice(i,i+10).map(s=>s.id)});toast("حُفظت الحصة ✓ وأُرسل "+n+" إشعارًا")}catch(e){toast("حُفظت الحصة، لكن تعذّر إرسال الإشعارات")}}}catch(e){fail(e)}busy=false}
+const SENDER="https://rawdat-quran.schoolquran9.workers.dev";
+async function notify(body){const r=await fetch(SENDER,{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken(),"Content-Type":"application/json"},body:JSON.stringify(body)}),x=await r.json();if(!r.ok)throw new Error(x.error);return x.sent}
 async function login(){const c=$("u").value.trim().toLowerCase();if(!c)return toast("أدخل رمز الأستاذ");$("go").disabled=true;
 try{await auth.signInWithEmailAndPassword(c+"@rawda.app",c)}catch(e){fail(e);$("go").disabled=false}}
 async function logout(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="اضغط ثانيةً لتأكيد الخروج";return}

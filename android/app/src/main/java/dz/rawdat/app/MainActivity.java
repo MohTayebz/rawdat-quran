@@ -53,6 +53,13 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
+        public void pushOn() {
+            runOnUiThread(() -> Push.on(MainActivity.this,
+                    t -> web.evaluateJavascript("window.onPushToken&&onPushToken(" + org.json.JSONObject.quote(t) + ")", null)));
+        }
+        @JavascriptInterface
+        public void pushOff() { runOnUiThread(Push::off); }
+        @JavascriptInterface
         public void print(final String title) {
             runOnUiThread(() -> ((PrintManager) getSystemService(PRINT_SERVICE))
                     .print(title, web.createPrintDocumentAdapter(title), new PrintAttributes.Builder()
