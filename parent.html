@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>روضة القرآن: تطبيق الولي</title>
+<link rel="manifest" href="manifest-parent.json">
+<link rel="icon" href="icon-parent-192.png">
+<link rel="apple-touch-icon" href="icon-parent-192.png">
+<meta name="theme-color" content="#0c3b2e">
+<meta name="claude:search" content="نموذج تصميمي لتطبيق ولي الأمر في المدرسة القرآنية: متابعة حفظ الأبناء وحضورهم وواجبهم والإشعارات. بخط كبير وطابع إسلامي.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Amiri+Quran&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0c3b2e;--g2:#14594a;--gold:#c9a24b;--gold2:#f0d99b;--bg:#f7f0de;--card:#fffaf0;--ink:#23302b;--mute:#756f5c;--red:#9d3b2f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Amiri,serif;font-size:17px;line-height:1.8;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='%23c9a24b' stroke-opacity='.17'%3E%3Cpath d='M18 18h28v28H18z'/%3E%3Cpath d='M32 12l20 20-20 20-20-20z'/%3E%3C/svg%3E");padding-bottom:20px}
+h1,h2,h3{font-family:'Aref Ruqaa',Amiri,serif;color:var(--g)}
+header{background:linear-gradient(160deg,var(--g),var(--g2));text-align:center;padding:14px 16px 26px;border-bottom:4px double var(--gold);border-radius:0 0 50% 50%/0 0 34px 34px;color:var(--gold2)}
+header h1{color:var(--gold2);font-size:2.3rem;line-height:1.5}
+.bsm{font-family:'Amiri Quran',Amiri,serif;font-size:1.25rem;line-height:2.2}
+main{max-width:720px;margin:auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--gold);outline:1px solid var(--gold);outline-offset:-6px;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px #0c3b2e18}
+.ayah{text-align:center;font-family:'Amiri Quran',Amiri,serif;font-size:1.4rem;line-height:2.4;color:var(--g)}
+.ayah small{display:block;font-size:.8rem;color:var(--mute)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{text-align:center;margin:0}.stat b{display:block;font-size:2rem;color:var(--g);line-height:1.4}
+input,select{font:inherit;width:100%;padding:6px 10px;border:1px solid #d8c48d;border-radius:10px;background:#fff;color:var(--ink)}
+label{display:block;font-size:.9rem;color:var(--mute);margin-top:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--gold);border-radius:30px;padding:4px 16px;background:var(--card);color:var(--g)}
+button.main{background:var(--g);color:var(--gold2);width:100%;margin-top:12px}
+button.del{color:var(--red);border-color:var(--red);font-size:.85rem}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{height:10px;background:#eadfbd;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--g2))}
+.att{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+.att button{padding:2px;font-size:.9rem}.att button.on{background:var(--g);color:var(--gold2)}.att button.on.a{background:var(--red)}
+.muted{color:var(--mute);font-size:.9rem}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--g);border-top:3px double var(--gold);display:flex;justify-content:center;z-index:5}
+nav button{flex:1;max-width:120px;background:none;border:0;border-radius:0;color:#cfe0d6;font-size:.85rem;padding:6px 0}
+nav button span{display:block;font-size:1.3rem}
+nav button.on{color:var(--gold2);background:#ffffff14;font-weight:700}
+#msg{position:fixed;bottom:90px;inset-inline:20px;margin:auto;max-width:360px;background:var(--g);color:var(--gold2);text-align:center;border-radius:30px;padding:6px;display:none;z-index:9}
+textarea{width:100%;height:130px;font:inherit;font-size:.9rem;border:1px solid var(--gold);border-radius:10px;padding:8px}
+</style>
+<style>
+body{font-family:'Noto Naskh Arabic',Amiri,serif;font-size:19px;background:#fbf8ef;color:#14211c}
+header{padding:10px 16px 18px}header h1{font-size:2rem}
+.card{outline:0;border-width:1.5px;box-shadow:none;background:#fff}
+h2{font-size:1.6rem}h3{font-size:1.4rem}
+.muted,label{color:#4c4a3c;font-size:1rem}
+input,select,textarea{font-size:1.05rem;min-height:52px;border:1.5px solid #8d7a45}
+button{min-height:48px;font-size:1.05rem;border-width:1.5px}button.del{font-size:1rem}
+.att button{font-size:1.05rem;padding:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b8860b;outline-offset:2px}
+nav button{font-size:.8rem;color:#fff;min-height:68px}
+nav svg{display:block;margin:0 auto 2px;width:30px;height:30px;padding:2px;border-radius:10px}
+nav button.on{background:none}nav button.on svg{background:#f0d99b;color:#0c3b2e}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#zoom{display:block;margin:4px auto 0;background:none;color:#fff;min-height:44px}
+body{padding-bottom:100px}
+body{padding-bottom:100px}
+</style>
+</head>
+<body>
+<header><h1 id="school" style="overflow-wrap:anywhere">۞ رَوْضَةُ القُرْآن ۞</h1><div>ديوان الأولياء</div><button id="zoom" type="button">أ+ تكبير الخط</button></header>
+<main id="app"><div class="card" style="text-align:center">جارٍ الاتصال… تحقق من الإنترنت إن طال الأمر.</div></main><div id="msg"></div><nav id="nav" style="display:none"></nav>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+let zi=0;try{zi=+localStorage.getItem("rq-zoom")||0}catch(e){}
+const Z=[1,1.15,1.3],setZ=()=>{document.getElementById("app").style.zoom=Z[zi]||1};setZ();
+document.getElementById("zoom").onclick=()=>{zi=(zi+1)%3;setZ();try{localStorage.setItem("rq-zoom",zi)}catch(e){}};
+const IC={"att": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"M8 3v4M16 3v4M8.5 14l2.5 2.5 4.5-5\"/>", "day": "<path d=\"M4 21V11c0-4 4-6 8-8 4 2 8 4 8 8v10zM10 21v-4a2 2 0 0 1 4 0v4\"/>", "classes": "<path d=\"M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14\"/>", "teachers": "<circle cx=\"12\" cy=\"9\" r=\"4\"/><path d=\"M8 8c0-6 8-6 8 0zM4 21c1-5 4-7 8-7s7 2 8 7\"/>", "students": "<path d=\"M2 9l10-5 10 5-10 5zM6 11.5V17c3 3 9 3 12 0v-5.5M22 9v6\"/>", "parents": "<circle cx=\"9\" cy=\"7\" r=\"3.5\"/><circle cx=\"17\" cy=\"11\" r=\"2.5\"/><path d=\"M3 21c0-10 12-10 12 0M14 17c3-3 7-1 7 4\"/>", "ads": "<path d=\"M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 22h4M12 3v2\"/>"},ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const CFG={apiKey:"AIzaSyBD1iGUluyeosRpFWZPHVw3NGQHnqmubnI",authDomain:"rawdat-quran.firebaseapp.com",projectId:"rawdat-quran",storageBucket:"rawdat-quran.firebasestorage.app",messagingSenderId:"943833778647",appId:"1:943833778647:web:8f427678a98603d6012392"};
+const fb=firebase.initializeApp(CFG,"parent");
+const auth=fb.auth(),db=fb.firestore();
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const stamp=t=>t?new Date(t).toLocaleString("ar-DZ",{dateStyle:"medium",timeStyle:"short"}):"";
+let me=null,K=[],A=[],page="day",cur=0;
+function toast(t){$("msg").textContent=t;$("msg").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("msg").style.display="none",4000)}
+function fail(e){const m={"permission-denied":"لا تملك الصلاحية، راجع الإدارة","auth/invalid-credential":"الرمز غير صحيح","auth/invalid-email":"الرمز غير صحيح","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","auth/too-many-requests":"محاولات كثيرة، انتظر قليلًا","unavailable":"لا يوجد اتصال بالإنترنت"};toast(m[e.code]||"خطأ: "+(e.code||e.message))}
+const days=id=>db.collection("students").doc(id).collection("days");
+async function load(uid){const p=(await db.collection("parents").doc(uid).get()).data();if(!p)throw{code:"permission-denied"};
+const school=((await db.collection("settings").doc("school").get()).data()||{}).name;if(school)$("school").textContent=school;
+const st=(await db.collection("students").where("parentUid","==",uid).get()).docs;
+const kids=await Promise.all(st.map(async d=>{const x=d.data();const c=x.classId?((await db.collection("classes").doc(x.classId).get()).data()||{}).name:"";
+return{id:d.id,n:x.name,c:c||"بلا قسم",h:(await days(d.id).orderBy("date","desc").limit(30).get()).docs.map(y=>y.data())}}));
+A=(await db.collection("announcements").get()).docs.map(d=>d.data()).sort((a,b)=>b.at-a.at).slice(0,20);K=kids;me={uid,name:p.name};if(cur>=K.length)cur=0}
+const pick=()=>K.length>1?`<div class="two" style="margin-bottom:14px">${K.map((k,i)=>`<button class="${cur===i?"main":""}" style="margin:0;width:100%" aria-pressed="${cur===i}" onclick="cur=${i};draw()">${esc(k.n)}</button>`).join("")}</div>`:"";
+const V={
+day(){const k=K[cur];if(!k)return'<div class="card">لم يُربط بحسابك ابن بعد، راجع الإدارة.</div>';const d=k.h[0],away=d&&d.st==="a";
+return pick()+`<div class="card" style="text-align:center"><h3>${esc(k.n)}</h3><div class="muted">${esc(k.c)}</div>${d?`<h2 style="color:${away?"var(--red)":"var(--g)"}">${away?"غياب":"حضور"} ${d.date===today()?"اليوم":"يوم "+esc(d.date)}</h2>${away?"":`<div>الحفظ: <b>${esc(d.done)||"—"}</b></div><div>التقدير: <b>${esc(d.rate)||"—"}</b></div>`}<div class="muted">${stamp(d.sentAt)}</div>`:"<p>لم تُسجَّل أي حصة بعد.</p>"}</div>
+${d&&d.next?`<div class="card" style="text-align:center"><div class="muted">الواجب القادم</div><h2>${esc(d.next)}</h2></div>`:""}
+<button class="main" onclick="refresh()">تحديث</button>`},
+att(){const k=K[cur];if(!k)return this.day();const ab=k.h.filter(d=>d.st==="a");
+return pick()+(ab.map(d=>`<div class="card"><h3>غياب: ${esc(d.date)}</h3>${d.excuse?`<div>العذر المسجل: <b>${esc(d.excuse)}</b></div>`:`<div class="muted">المس سبب الغياب لتبريره</div><div class="att" style="grid-template-columns:repeat(3,1fr)">${["مرض","سفر","ظرف عائلي"].map(r=>`<button onclick="just('${d.date}','${r}')">${r}</button>`).join("")}</div>`}</div>`).join("")||'<div class="card">لا غياب مسجلًا، بارك الله فيكم.</div>')},
+ads(){const l=[...A.map(a=>({t:a.at,h:"إعلان",x:a.name})),...K.flatMap(k=>k.h.map(d=>({t:d.sentAt||Date.parse(d.date),h:d.st==="a"?"غياب "+k.n:"حصة "+k.n,x:d.st==="a"?"تغيّب يوم "+d.date:`التقدير: ${d.rate||"—"} · الواجب: ${d.next||"—"}`})))].sort((a,b)=>b.t-a.t).slice(0,30);
+return l.map(n=>`<div class="card"><h3>${esc(n.h)}</h3><div>${esc(n.x)}</div><div class="muted">${stamp(n.t)}</div></div>`).join("")||'<div class="card">لا إشعارات بعد.</div>'},
+me:()=>`<div class="card" style="text-align:center"><h2>${esc(me.name)}</h2><div class="muted">الأبناء: ${K.map(k=>esc(k.n)).join("، ")||"—"}</div></div><button class="del" style="width:100%" onclick="logout(this)">تسجيل الخروج</button>`};
+async function just(date,r){const k=K[cur];try{await days(k.id).doc(date).update({excuse:r});k.h.find(d=>d.date===date).excuse=r;draw();toast("أُرسل العذر ✓")}catch(e){fail(e)}}
+async function refresh(){try{await load(me.uid);draw();toast("تم التحديث")}catch(e){fail(e)}}
+async function login(){const c=$("code").value.trim().toLowerCase();if(!c)return toast("أدخل رمز الولي");$("go").disabled=true;
+try{await auth.signInWithEmailAndPassword(c+"@rawda.app",c)}catch(e){fail(e);$("go").disabled=false}}
+async function logout(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="اضغط ثانيةً لتأكيد الخروج";return}await auth.signOut()}
+function go(p){page=p;draw();scrollTo(0,0)}
+function draw(){$("nav").style.display=me?"flex":"none";
+if(!me){$("app").innerHTML=`<form class="card" onsubmit="event.preventDefault();login()"><h2 style="text-align:center">دخول الولي</h2><label for="code">رمز الولي (من الإدارة)</label><input id="code" dir="ltr" autocomplete="username" autocapitalize="characters" placeholder="P-XXXXXX"><button class="main" id="go">دخول</button></form>`;return}
+$("app").innerHTML=V[page]();$("nav").innerHTML=[["day","day","اليوم"],["att","att","الغياب"],["ads","ads","الإشعارات"],["me","parents","حسابي"]].map(([k,i,t])=>`<button class="${page===k?"on":""}" onclick="go('${k}')">${ico(i)}${t}</button>`).join("")}
+auth.onAuthStateChanged(async u=>{me=null;page="day";if(!u)return draw();
+try{const r=(await db.collection("users").doc(u.uid).get()).data();if(!r||r.role!=="parent"){await auth.signOut();return toast("هذا الرمز ليس لوليّ")}
+await load(u.uid);draw()}catch(e){me=null;draw();fail(e)}});
+</script>
+</body>
+</html>

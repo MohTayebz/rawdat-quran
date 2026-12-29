@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>روضة القرآن: تطبيق الأستاذ</title>
+<link rel="manifest" href="manifest-teacher.json">
+<link rel="icon" href="icon-teacher-192.png">
+<link rel="apple-touch-icon" href="icon-teacher-192.png">
+<meta name="theme-color" content="#0c3b2e">
+<meta name="claude:search" content="نموذج تصميمي لتطبيق أستاذ المدرسة القرآنية: شاشة واحدة لتسجيل الغياب وتقدير حفظ كل طالب بلمسة. بطابع إسلامي بالأخضر والذهبي.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Amiri+Quran&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0c3b2e;--g2:#14594a;--gold:#c9a24b;--gold2:#f0d99b;--bg:#f7f0de;--card:#fffaf0;--ink:#23302b;--mute:#756f5c;--red:#9d3b2f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Amiri,serif;font-size:17px;line-height:1.8;color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' fill='none' stroke='%23c9a24b' stroke-opacity='.17'%3E%3Cpath d='M18 18h28v28H18z'/%3E%3Cpath d='M32 12l20 20-20 20-20-20z'/%3E%3C/svg%3E");padding-bottom:20px}
+h1,h2,h3{font-family:'Aref Ruqaa',Amiri,serif;color:var(--g)}
+header{background:linear-gradient(160deg,var(--g),var(--g2));text-align:center;padding:14px 16px 26px;border-bottom:4px double var(--gold);border-radius:0 0 50% 50%/0 0 34px 34px;color:var(--gold2)}
+header h1{color:var(--gold2);font-size:2.3rem;line-height:1.5}
+.bsm{font-family:'Amiri Quran',Amiri,serif;font-size:1.25rem;line-height:2.2}
+main{max-width:720px;margin:auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--gold);outline:1px solid var(--gold);outline-offset:-6px;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 14px #0c3b2e18}
+.ayah{text-align:center;font-family:'Amiri Quran',Amiri,serif;font-size:1.4rem;line-height:2.4;color:var(--g)}
+.ayah small{display:block;font-size:.8rem;color:var(--mute)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{text-align:center;margin:0}.stat b{display:block;font-size:2rem;color:var(--g);line-height:1.4}
+input,select{font:inherit;width:100%;padding:6px 10px;border:1px solid #d8c48d;border-radius:10px;background:#fff;color:var(--ink)}
+label{display:block;font-size:.9rem;color:var(--mute);margin-top:8px}
+button{font:inherit;cursor:pointer;border:1px solid var(--gold);border-radius:30px;padding:4px 16px;background:var(--card);color:var(--g)}
+button.main{background:var(--g);color:var(--gold2);width:100%;margin-top:12px}
+button.del{color:var(--red);border-color:var(--red);font-size:.85rem}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{height:10px;background:#eadfbd;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--g2))}
+.att{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
+.att button{padding:2px;font-size:.9rem}.att button.on{background:var(--g);color:var(--gold2)}.att button.on.a{background:var(--red)}
+.muted{color:var(--mute);font-size:.9rem}
+nav{position:fixed;bottom:0;inset-inline:0;background:var(--g);border-top:3px double var(--gold);display:flex;justify-content:center;z-index:5}
+nav button{flex:1;max-width:120px;background:none;border:0;border-radius:0;color:#cfe0d6;font-size:.85rem;padding:6px 0}
+nav button span{display:block;font-size:1.3rem}
+nav button.on{color:var(--gold2);background:#ffffff14;font-weight:700}
+#msg{position:fixed;bottom:90px;inset-inline:20px;margin:auto;max-width:360px;background:var(--g);color:var(--gold2);text-align:center;border-radius:30px;padding:6px;display:none;z-index:9}
+textarea{width:100%;height:130px;font:inherit;font-size:.9rem;border:1px solid var(--gold);border-radius:10px;padding:8px}
+</style>
+<style>
+body{font-family:'Noto Naskh Arabic',Amiri,serif;font-size:19px;background:#fbf8ef;color:#14211c}
+header{padding:10px 16px 18px}header h1{font-size:2rem}
+.card{outline:0;border-width:1.5px;box-shadow:none;background:#fff}
+h2{font-size:1.6rem}h3{font-size:1.4rem}
+.muted,label{color:#4c4a3c;font-size:1rem}
+input,select,textarea{font-size:1.05rem;min-height:52px;border:1.5px solid #8d7a45}
+button{min-height:48px;font-size:1.05rem;border-width:1.5px}button.del{font-size:1rem}
+.att button{font-size:1.05rem;padding:2px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b8860b;outline-offset:2px}
+nav button{font-size:.8rem;color:#fff;min-height:68px}
+nav svg{display:block;margin:0 auto 2px;width:30px;height:30px;padding:2px;border-radius:10px}
+nav button.on{background:none}nav button.on svg{background:#f0d99b;color:#0c3b2e}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#zoom{display:block;margin:4px auto 0;background:none;color:#fff;min-height:44px}
+body{padding-bottom:100px}
+</style>
+<style>#print{display:none}
+@media print{body{background:#fff;padding:0;font-size:12pt}body>*:not(#print){display:none!important}#print{display:block;color:#000}
+#print h1,#print h2{text-align:center;color:#000}#print h3{margin-top:12px}#print table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:11pt}#print th,#print td{border:1px solid #555;padding:3px 6px;text-align:right}#print tr{break-inside:avoid}@page{size:A4;margin:12mm}}</style>
+</head>
+<body>
+<header><h1 id="school" style="overflow-wrap:anywhere">۞ رَوْضَةُ القُرْآن ۞</h1><div>ديوان الأُستاذ</div><button id="zoom" type="button">أ+ تكبير الخط</button></header>
+<main id="app"><div class="card" style="text-align:center">جارٍ الاتصال… تحقق من الإنترنت إن طال الأمر.</div></main><div id="msg"></div><div id="print"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+let zi=0;try{zi=+localStorage.getItem("rq-zoom")||0}catch(e){}
+const Z=[1,1.15,1.3],setZ=()=>{document.getElementById("app").style.zoom=Z[zi]||1};setZ();
+document.getElementById("zoom").onclick=()=>{zi=(zi+1)%3;setZ();try{localStorage.setItem("rq-zoom",zi)}catch(e){}};
+const IC={"att": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"16\" rx=\"3\"/><path d=\"M8 3v4M16 3v4M8.5 14l2.5 2.5 4.5-5\"/>", "day": "<path d=\"M4 21V11c0-4 4-6 8-8 4 2 8 4 8 8v10zM10 21v-4a2 2 0 0 1 4 0v4\"/>", "classes": "<path d=\"M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14\"/>", "teachers": "<circle cx=\"12\" cy=\"9\" r=\"4\"/><path d=\"M8 8c0-6 8-6 8 0zM4 21c1-5 4-7 8-7s7 2 8 7\"/>", "students": "<path d=\"M2 9l10-5 10 5-10 5zM6 11.5V17c3 3 9 3 12 0v-5.5M22 9v6\"/>", "parents": "<circle cx=\"9\" cy=\"7\" r=\"3.5\"/><circle cx=\"17\" cy=\"11\" r=\"2.5\"/><path d=\"M3 21c0-10 12-10 12 0M14 17c3-3 7-1 7 4\"/>", "ads": "<path d=\"M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 22h4M12 3v2\"/>"},ico=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const CFG={apiKey:"AIzaSyBD1iGUluyeosRpFWZPHVw3NGQHnqmubnI",authDomain:"rawdat-quran.firebaseapp.com",projectId:"rawdat-quran",storageBucket:"rawdat-quran.firebasestorage.app",messagingSenderId:"943833778647",appId:"1:943833778647:web:8f427678a98603d6012392"};
+const fb=firebase.initializeApp(CFG,"teacher");
+const auth=fb.auth(),db=fb.firestore();
+const R=["ممتاز","جيد","يعاد"];
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const hm=t=>t?new Date(t).toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}):"—";
+let me=null,S=[],page="class",busy=false;
+function toast(t){$("msg").textContent=t;$("msg").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("msg").style.display="none",4000)}
+function fail(e){const m={"permission-denied":"لا تملك الصلاحية، راجع الإدارة","auth/invalid-credential":"الرمز غير صحيح","auth/invalid-email":"الرمز غير صحيح","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","auth/too-many-requests":"محاولات كثيرة، انتظر قليلًا","unavailable":"لا يوجد اتصال بالإنترنت"};toast(m[e.code]||"خطأ: "+(e.code||e.message))}
+const logRef=()=>db.collection("teacherLogs").doc(me.uid).collection("days").doc(today());
+const days=id=>db.collection("students").doc(id).collection("days");
+/* المقطع التالي بطول المقطع الحالي نفسه، إن كُتب على صورة: السورة 1-10 */
+function follow(t){const m=String(t).match(/^(.*?)(\d+)\s*[-–]\s*(\d+)\s*$/);if(!m)return"";const a=+m[2],b=+m[3];return b<a?"":`${m[1]}${b+1}-${b+b-a+1}`}
+const next=s=>s.next||(s.rate==="يعاد"?s.done:s.rate?follow(s.done):"");
+async function load(uid){const t=(await db.collection("teachers").doc(uid).get()).data();if(!t)throw{code:"permission-denied"};
+me={uid,name:t.name,cls:t.classId,code:t.code,cname:""};
+D=((await db.collection("settings").doc("school").get()).data()||{}).name;if(D)$("school").textContent=D;
+S=[];if(me.cls){me.cname=((await db.collection("classes").doc(me.cls).get()).data()||{}).name||"";
+const st=(await db.collection("students").where("classId","==",me.cls).get()).docs;
+S=await Promise.all(st.map(async d=>{const h=(await days(d.id).orderBy("date","desc").limit(2).get()).docs.map(x=>x.data());
+const now=h.find(x=>x.date===today()),prev=h.find(x=>x.date<today());
+return{id:d.id,n:d.data().name,done:(now&&now.done)||(prev&&prev.next)||"",rate:(now&&now.rate)||"",next:(now&&now.next)||"",away:!!now&&now.st==="a",excuse:(now&&now.excuse)||""}}));
+S.sort((x,y)=>x.n.localeCompare(y.n,"ar"))}
+const l=logRef(),x=(await l.get()).data();me.in=(x&&x.in)||Date.now();me.out=x&&x.out;if(!x||!x.in)await l.set({in:me.in},{merge:true})}
+let D="";
+function draw(){
+if(!me){$("app").innerHTML=`<form class="card" onsubmit="event.preventDefault();login()"><h2 style="text-align:center">دخول الأستاذ</h2><label for="u">رمز الأستاذ (من الإدارة)</label><input id="u" dir="ltr" autocomplete="username" autocapitalize="characters" placeholder="T-XXXXXX"><button class="main" id="go">دخول</button></form>`;return}
+if(page==="me"){$("app").innerHTML=`<div class="card" style="text-align:center"><h2>${esc(me.name)}</h2><div class="muted">${esc(me.cname)||"بلا قسم"} · ${S.length} طلبة</div><div class="muted">وقت الدخول اليوم: ${hm(me.in)}</div></div>${teacherReports()}<button class="main" onclick="go('class')">العودة إلى القسم</button><button class="del" style="width:100%;margin-top:10px" onclick="logout(this)">تسجيل الخروج</button>`;return}
+const left=S.filter(s=>!s.away&&!s.rate).length;
+$("app").innerHTML=`<div class="card row" style="padding:10px 16px"><div><b>${esc(me.name)}</b><div class="muted">${esc(me.cname)||"لم يُسند إليك قسم بعد"}</div></div><button onclick="go('me')">حسابي</button></div>`+
+S.map((s,i)=>`<div class="card" style="padding:12px 16px"><h3>${esc(s.n)}</h3>${s.excuse?`<div class="muted">عذر الولي: ${esc(s.excuse)}</div>`:""}
+<input aria-label="حفظ اليوم" placeholder="حفظ اليوم، مثال: الملك 1-10" value="${esc(s.done)}" onchange="S[${i}].done=this.value.trim();S[${i}].next='';draw()">
+<div class="att">${R.map(r=>`<button class="${s.rate===r?"on":""}" ${s.away?'disabled style="opacity:.35"':""} onclick="rate(${i},'${r}')">${r}</button>`).join("")}<button class="${s.away?"on a":""}" onclick="away(${i})">غائب</button></div>
+${s.rate?`<label>واجب الغد</label><input aria-label="واجب الغد" placeholder="اكتب واجب الغد" value="${esc(next(s))}" onchange="S[${i}].next=this.value.trim()">`:""}</div>`).join("")+
+(S.length?`<button class="main" id="send" onclick="send()">${left?"بقي "+left+" بلا تقدير":"حفظ الحصة ✓"}</button>`:'<div class="card muted">لا طلبة في قسمك بعد.</div>')}
+function rate(i,r){Object.assign(S[i],{rate:r,next:""});draw()}
+function away(i){Object.assign(S[i],{away:!S[i].away,rate:"",next:""});draw()}
+function go(p){page=p;draw();scrollTo(0,0)}
+async function send(){const w=S.find(s=>!s.away&&!s.rate);if(w)return toast("لم تُقيّم بعد: "+w.n);if(busy)return;busy=true;
+try{const b=db.batch(),d=today();S.forEach(s=>b.set(days(s.id).doc(d),{date:d,sentAt:Date.now(),st:s.away?"a":"p",rate:s.rate,done:s.away?"":s.done,next:s.away?s.done:next(s)},{merge:true}));
+let ok=false;const c=b.commit().then(()=>ok=true);await Promise.race([c,new Promise(r=>setTimeout(r,8000))]);toast(ok?"حُفظت الحصة، جزاك الله خيرًا":"لم يتأكد الإرسال، تحقق من الإنترنت وأبقِ الصفحة مفتوحة")}catch(e){fail(e)}busy=false}
+async function login(){const c=$("u").value.trim().toLowerCase();if(!c)return toast("أدخل رمز الأستاذ");$("go").disabled=true;
+try{await auth.signInWithEmailAndPassword(c+"@rawda.app",c)}catch(e){fail(e);$("go").disabled=false}}
+async function logout(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="اضغط ثانيةً لتأكيد الخروج";return}
+try{await Promise.race([logRef().set({out:Date.now()},{merge:true}),new Promise(r=>setTimeout(r,4000))])}catch(e){fail(e)}await auth.signOut()}
+
+const stamp=t=>t?new Date(t).toLocaleString("ar-DZ",{dateStyle:"short",timeStyle:"short"}):"—";
+const table=(h,rows)=>rows.length?`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`:"<p>لا سجلات</p>";
+function printDoc(title,body){$("print").innerHTML=`<h1>${esc($("school").textContent)}</h1><h2>${esc(title)}</h2><p>تاريخ الاستخراج: ${stamp(Date.now())}</p>${body}`;setTimeout(()=>window.print(),300)}
+const range=()=>({a:$("from").value,b:$("to").value});
+const period=()=>{const n=Date.now(),d=t=>{const x=new Date(t);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};return`<div class="two"><div><label for="from">من</label><input type="date" id="from" value="${d(n-30*864e5)}"></div><div><label for="to">إلى</label><input type="date" id="to" value="${d(n)}"></div></div>`};
+async function history(sid,r){return(await db.collection("students").doc(sid).collection("days").where("date",">=",r.a).where("date","<=",r.b).orderBy("date").get()).docs.map(d=>d.data())}
+const HEAD=["التاريخ","وقت الإرسال","الحضور","الحفظ","التقدير","واجب الغد","عذر الولي"];
+const line=h=>[h.date,stamp(h.sentAt),h.st==="a"?"غائب":h.st==="p"?"حاضر":"",h.done,h.rate,h.next,h.excuse];
+async function sentLog(list,r){const all=await Promise.all(list.map(async s=>[s,await history(s.id,r)]));return all.flatMap(([s,h])=>h.map(x=>[s.n||s.name,...line(x)])).sort((x,y)=>String(x[1]).localeCompare(String(y[1])))}
+let working=false;
+async function report(f){if(working)return;working=true;toast("جارٍ تجهيز الملف…");try{await f()}catch(e){fail(e)}working=false}
+
+function teacherReports(){return`<div class="card"><h3>ملفات PDF</h3><button class="main" onclick="report(pdfList)">قائمة قسمي</button><label for="rs">التلميذ</label><select id="rs">${S.map(s=>`<option value="${s.id}">${esc(s.n)}</option>`).join("")}</select>${period()}<button class="main" onclick="report(pdfStudent)">ملف التلميذ</button><button class="main" onclick="report(pdfSent)">سجل المرسل إلى الأولياء</button><p class="muted">في نافذة الطباعة اختر «حفظ بتنسيق PDF».</p></div>`}
+const who=()=>`<p>${esc(me.cname)} · الأستاذ: ${esc(me.name)}</p>`;
+function pdfList(){printDoc("قائمة القسم",who()+table(["#","التلميذ"],S.map((s,i)=>[i+1,s.n])))}
+async function pdfStudent(){const s=S.find(x=>x.id===$("rs").value);if(!s)return toast("لا يوجد تلميذ");const r=range();printDoc("ملف التلميذ: "+s.n,who()+`<p>من ${r.a} إلى ${r.b}</p>`+table(HEAD,(await history(s.id,r)).map(line)))}
+async function pdfSent(){const r=range();printDoc(`سجل المرسل إلى الأولياء من ${r.a} إلى ${r.b}`,who()+table(["التلميذ",...HEAD],await sentLog(S,r)))}
+auth.onAuthStateChanged(async u=>{me=null;page="class";if(!u)return draw();
+try{const r=(await db.collection("users").doc(u.uid).get()).data();if(!r||r.role!=="teacher"){await auth.signOut();return toast("هذا الرمز ليس لأستاذ")}
+await load(u.uid);draw()}catch(e){me=null;draw();fail(e)}});
+</script>
+</body>
+</html>
