@@ -159,7 +159,7 @@ $("nav").innerHTML=[["day","اليوم"],["classes","الأقسام"],["teachers
 
 const stamp=t=>t?new Date(t).toLocaleString("ar-DZ",{dateStyle:"short",timeStyle:"short"}):"—";
 const table=(h,rows)=>rows.length?`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`:"<p>لا سجلات</p>";
-function printDoc(title,body){$("print").innerHTML=`<h1>${esc($("school").textContent)}</h1><h2>${esc(title)}</h2><p>تاريخ الاستخراج: ${stamp(Date.now())}</p>${body}`;setTimeout(()=>window.print(),300)}
+function printDoc(title,body){$("print").innerHTML=`<h1>${esc($("school").textContent)}</h1><h2>${esc(title)}</h2><p>تاريخ الاستخراج: ${stamp(Date.now())}</p>${body}`;setTimeout(()=>window.Android?Android.print(title):window.print(),300)}
 const range=()=>({a:$("from").value,b:$("to").value});
 const period=()=>{const n=Date.now(),d=t=>{const x=new Date(t);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};return`<div class="two"><div><label for="from">من</label><input type="date" id="from" value="${d(n-30*864e5)}"></div><div><label for="to">إلى</label><input type="date" id="to" value="${d(n)}"></div></div>`};
 async function history(sid,r){return(await db.collection("students").doc(sid).collection("days").where("date",">=",r.a).where("date","<=",r.b).orderBy("date").get()).docs.map(d=>d.data())}
@@ -185,7 +185,7 @@ async function backup(){const out={},add=async c=>(await c.get()).docs.forEach(d
 for(const c of ["users","settings","classes","teachers","parents","students","announcements"])await add(db.collection(c));
 for(const s of D.students)await add(db.collection("students").doc(s.id).collection("days"));
 for(const t of D.teachers)await add(db.collection("teacherLogs").doc(t.id).collection("days"));
-const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"rawdat",at:Date.now(),docs:out})],{type:"application/json"}));a.download=`rawdat-backup-${new Date().toISOString().slice(0,16).replace(/[T:]/g,"-")}.json`;document.body.appendChild(a);a.click();a.remove();toast("نُزّلت النسخة الاحتياطية ✓")}
+const name=`rawdat-backup-${new Date().toISOString().slice(0,16).replace(/[T:]/g,"-")}.json`,text=JSON.stringify({app:"rawdat",at:Date.now(),docs:out});if(window.Android){Android.save(name,text);return}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast("نُزّلت النسخة الاحتياطية ✓")}
 async function restore(){const f=$("bf").files[0];if(!f)return toast("اختر ملف النسخة أولًا");let x;try{x=JSON.parse(await f.text())}catch(e){}
 const ok=/^(users|settings|classes|teachers|parents|students|announcements|teacherLogs)\//;
 if(!x||x.app!=="rawdat"||!x.docs)return toast("الملف ليس نسخة احتياطية صالحة");
