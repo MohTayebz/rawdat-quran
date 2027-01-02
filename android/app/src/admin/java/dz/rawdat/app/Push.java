@@ -8,7 +8,7 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.messaging.FirebaseMessaging;
 import java.util.function.Consumer;
 
-/* إشعارات الإدارة: تعمل بعد إضافة res/values/firebase.xml الخاص بتطبيق dz.rawdat.admin */
+/* إشعارات الإدارة */
 final class Push {
     static void on(Activity a, Consumer<String> token) {
         if (FirebaseApp.getApps(a).isEmpty()) return;

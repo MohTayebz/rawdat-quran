@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'dz.rawdat.app'
     compileSdk 34
-    defaultConfig { minSdk 24; targetSdk 34; versionCode 4; versionName '1.0' }
+    defaultConfig { minSdk 24; targetSdk 34; versionCode 5; versionName '1.0' }
     flavorDimensions 'role'
     productFlavors {
         admin   { dimension 'role'; applicationId 'dz.rawdat.admin';   resValue 'string', 'app_name', 'برنامج الإدارة' }
