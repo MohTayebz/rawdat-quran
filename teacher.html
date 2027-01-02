@@ -114,18 +114,25 @@ if(page==="me"){$("app").innerHTML=`<div class="card" style="text-align:center">
 const left=S.filter(s=>!s.away&&!s.rate).length;
 $("app").innerHTML=`<div class="card row" style="padding:10px 16px"><div><b>${esc(me.name)}</b><div class="muted">${esc(me.cname)||"لم يُسند إليك قسم بعد"}</div></div><button onclick="go('me')">حسابي</button></div>`+
 S.map((s,i)=>`<div class="card" style="padding:12px 16px"><h3>${esc(s.n)}</h3>${s.excuse?`<div class="muted">عذر الولي: ${esc(s.excuse)}</div>`:""}
-<input aria-label="حفظ اليوم" placeholder="حفظ اليوم، مثال: الملك 1-10" value="${esc(s.done)}" onchange="S[${i}].done=this.value.trim();S[${i}].next='';draw()">
+<input aria-label="حفظ اليوم" placeholder="حفظ اليوم، مثال: الملك 1-10" value="${esc(s.done)}" onchange="S[${i}].done=this.value.trim();S[${i}].next='';later()">
 <input aria-label="تكرار القديم" placeholder="تكرار القديم، مثال: الحزب 60" style="margin-top:6px" value="${esc(s.rev)}" onchange="S[${i}].rev=this.value.trim()">
 <div class="att">${R.map(r=>`<button class="${s.rate===r?"on":""}" ${s.away?'disabled style="opacity:.35"':""} onclick="rate(${i},'${r}')">${r}</button>`).join("")}<button class="${s.away?"on a":""}" onclick="away(${i})">غائب</button></div>
-${s.rate?`<label>واجب الغد</label><input aria-label="واجب الغد" placeholder="اكتب واجب الغد" value="${esc(next(s))}" onchange="S[${i}].next=this.value.trim()">`:""}</div>`).join("")+
-(S.length?`<button class="main" id="send" onclick="send()">${left?"بقي "+left+" بلا تقدير":"إنهاء الحصة وإرسالها ✓"}</button>`:'<div class="card muted">لا طلبة في قسمك بعد.</div>')}
+${s.rate?`<label>واجب الغد</label><input aria-label="واجب الغد" placeholder="اكتب واجب الغد" value="${esc(next(s))}" onchange="S[${i}].next=this.value.trim()">`:""}
+${s.rate||s.away?`<button style="width:100%;margin-top:8px" onclick="send(${i})">${s.sent===sig(s)?"أُرسل ✓ (إعادة الإرسال)":"إرسال تقرير هذا التلميذ"}</button>`:""}</div>`).join("")+
+(S.length?`<button class="main" id="send" onclick="send()">${left?"بقي "+left+" بلا تقدير":"إرسال التقرير الجماعي وإنهاء الحصة ✓"}</button>`:'<div class="card muted">لا طلبة في قسمك بعد.</div>')}
 function rate(i,r){Object.assign(S[i],{rate:r,next:""});draw()}
 function away(i){Object.assign(S[i],{away:!S[i].away,rate:"",next:""});draw()}
+const sig=s=>JSON.stringify([s.away,s.rate,s.done,s.rev,next(s)]);
+const later=()=>setTimeout(draw,300);
 function go(p){page=p;draw();scrollTo(0,0)}
-async function send(){const w=S.find(s=>!s.away&&!s.rate);if(w)return toast("لم تُقيّم بعد: "+w.n);if(busy)return;busy=true;
-try{const b=db.batch(),d=today();S.forEach(s=>b.set(days(s.id).doc(d),{date:d,sentAt:Date.now(),st:s.away?"a":"p",rate:s.rate,done:s.away?"":s.done,next:s.away?s.done:next(s),rev:s.rev||""},{merge:true}));
-let ok=false;const c=b.commit().then(()=>ok=true);await Promise.race([c,new Promise(r=>setTimeout(r,8000))]);if(!ok)toast("لم يتأكد الإرسال، تحقق من الإنترنت وأبقِ الصفحة مفتوحة");else{toast("حُفظت الحصة، جارٍ إشعار الأولياء…");
-try{notify({date:d,report:{total:S.length,away:S.filter(s=>s.away).map(s=>s.n)}}).catch(()=>{});let n=0;for(let i=0;i<S.length;i+=10)n+=await notify({date:d,students:S.slice(i,i+10).map(s=>s.id)});toast("وصل التقرير للإدارة ✓ وأُرسل "+n+" إشعارًا للأولياء")}catch(e){toast("حُفظت الحصة، لكن تعذّر إرسال الإشعارات")}}}catch(e){fail(e)}busy=false}
+/* one: رقم تلميذ لإرسال منفرد، وبلا رقم للإرسال الجماعي */
+async function send(one){const solo=one!==undefined,list=solo?[S[one]]:S,w=list.find(s=>!s.away&&!s.rate);if(w)return toast("لم تُقيّم بعد: "+w.n);if(busy)return;busy=true;
+try{const b=db.batch(),d=today();list.forEach(s=>b.set(days(s.id).doc(d),{date:d,sentAt:Date.now(),st:s.away?"a":"p",rate:s.rate,done:s.away?"":s.done,next:s.away?s.done:next(s),rev:s.rev||""},{merge:true}));
+let ok=false;const c=b.commit().then(()=>ok=true);await Promise.race([c,new Promise(r=>setTimeout(r,8000))]);if(!ok)toast("لم يتأكد الإرسال، تحقق من الإنترنت وأبقِ الصفحة مفتوحة");else{toast("حُفظ التقرير، جارٍ إشعار الأولياء…");
+try{if(!solo)notify({date:d,report:{total:S.length,away:S.filter(s=>s.away).map(s=>s.n)}}).catch(()=>{});
+/* في الإرسال الجماعي لا يُعاد إشعار من أُرسل له التقرير نفسه */
+const t=solo?list:list.filter(s=>s.sent!==sig(s));let n=0;for(let i=0;i<t.length;i+=10){const part=t.slice(i,i+10);n+=await notify({date:d,students:part.map(s=>s.id)});part.forEach(s=>s.sent=sig(s))}
+toast(solo?(n?"أُرسل التقرير إلى ولي "+list[0].n+" ✓":"حُفظ التقرير، ولم يصل إشعار إلى الولي"):"وصل التقرير للإدارة ✓ وأُرسل "+n+" إشعارًا جديدًا للأولياء");draw()}catch(e){toast("حُفظ التقرير، لكن تعذّر إرسال الإشعارات")}}}catch(e){fail(e)}busy=false}
 const SENDER="https://rawdat-quran.schoolquran9.workers.dev";
 async function notify(body){const r=await fetch(SENDER,{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken(),"Content-Type":"application/json"},body:JSON.stringify(body)}),x=await r.json();if(!r.ok)throw new Error(x.error);return x.sent}
 async function login(){const c=$("u").value.trim().toLowerCase();if(!c)return toast("أدخل رمز الأستاذ");$("go").disabled=true;

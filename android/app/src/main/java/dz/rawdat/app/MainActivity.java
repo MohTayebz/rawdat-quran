@@ -60,6 +60,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pushOff() { runOnUiThread(Push::off); }
         @JavascriptInterface
+        public void copy(final String text) {
+            runOnUiThread(() -> ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("code", text)));
+        }
+        @JavascriptInterface
         public void print(final String title) {
             runOnUiThread(() -> ((PrintManager) getSystemService(PRINT_SERVICE))
                     .print(title, web.createPrintDocumentAdapter(title), new PrintAttributes.Builder()

@@ -105,6 +105,8 @@ async function login(){const c=$("code").value.trim().toLowerCase();if(!c)return
 try{await auth.signInWithEmailAndPassword(c+"@rawda.app",c)}catch(e){fail(e);$("go").disabled=false}}
 async function logout(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="اضغط ثانيةً لتأكيد الخروج";return}try{if(window.Android&&Android.pushOff){Android.pushOff();await Promise.race([db.collection("tokens").doc(me.uid).delete(),new Promise(r=>setTimeout(r,3000))])}}catch(e){}await auth.signOut()}
 window.onPushToken=t=>{if(me)db.collection("tokens").doc(me.uid).set({token:t}).then(()=>toast("الإشعارات مفعّلة ✓"),fail)};
+/* يظهر أي تعديل أو حذف للإعلانات عند العودة إلى التطبيق */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&me)load(me.uid).then(draw,()=>{})});
 function go(p){page=p;draw();scrollTo(0,0)}
 function draw(){$("nav").style.display=me?"flex":"none";
 if(!me){$("app").innerHTML=`<form class="card" onsubmit="event.preventDefault();login()"><h2 style="text-align:center">دخول الولي</h2><label for="code">رمز الولي (من الإدارة)</label><input id="code" dir="ltr" autocomplete="username" autocapitalize="characters" placeholder="P-XXXXXX"><button class="main" id="go">دخول</button></form>`;return}

@@ -61,7 +61,7 @@ body{padding-bottom:100px}
 </style>
 <style>#print{display:none}
 @media print{body{background:#fff;padding:0;font-size:12pt}body>*:not(#print){display:none!important}#print{display:block;color:#000}
-#print h1,#print h2{text-align:center;color:#000}#print h3{margin-top:12px}#print table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:11pt}#print th,#print td{border:1px solid #555;padding:3px 6px;text-align:right}#print tr{break-inside:avoid}@page{size:A4;margin:12mm}}</style>
+#print h1,#print h2{text-align:center;color:#000}#print h3{margin-top:12px}#print table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:11pt}#print th,#print td{border:1px solid #555;padding:3px 6px;text-align:right}#print tr{break-inside:avoid}#print section{break-after:page}#print section:last-child{break-after:auto}@page{size:A4;margin:12mm}}</style>
 </head>
 <body>
 <header><h1 id="school" style="font-size:2.4rem;overflow-wrap:anywhere">۞ رَوْضَةُ القُرْآن ۞</h1><div>ديوان الإدارة</div><button id="zoom" type="button">أ+ تكبير الخط</button></header>
@@ -97,25 +97,29 @@ if(code.toLowerCase()==="admin"||[...D.teachers,...D.parents].some(x=>x.id!==me&
 /* إنشاء أستاذ أو ولي، أو تعديله. تغيير الرمز ينشئ حسابًا جديدًا ويلغي القديم */
 async function person(k,old,v){const code=v.code||(old?old.code:rnd(k==="parents"?"P":"T"));
 const id=old&&code.toLowerCase()===old.code.toLowerCase()?old.id:await account(code),b=db.batch();
-if(k==="teachers"){const c=v.cls??old.cls;b.set(ref(k,id),{name:v.name??old.name,classId:c,code});b.set(U(id),{role:"teacher",classId:c})}
+if(k==="teachers"){const c=v.cls??old.cls;b.set(ref(k,id),{name:v.name??old.name,phone:v.phone??old.phone??"",classId:c,code});b.set(U(id),{role:"teacher",classId:c})}
 else{b.set(ref(k,id),{name:v.name??old.name,phone:v.phone??old.phone??"",code});b.set(U(id),{role:"parent"})}
 if(old&&old.id!==id){b.delete(ref(k,old.id));b.delete(U(old.id));if(k==="parents")kids(old.id).forEach(s=>b.update(ref("students",s.id),{parentUid:id}))}
 await b.commit();return id}
 const ENT={classes:{one:"قسم",f:[["name","اسم القسم"]]},
-teachers:{one:"أستاذ",f:[["name","اسم الأستاذ"],["cls","القسم","classes"],["code","رمز الدخول (اتركه فارغًا ليُنشأ تلقائيًا)"]]},
-students:{one:"طالب",f:[["name","اسم الطالب"],["cls","القسم","classes"],["parent","الولي (اختر نفس الولي للإخوة)","parents"]]},
-parents:{one:"ولي",f:[["name","اسم الولي"],["phone","الهاتف (اختياري)"],["code","رمز الدخول (اتركه فارغًا ليُنشأ تلقائيًا)"]]},
+teachers:{one:"أستاذ",f:[["name","اسم الأستاذ"],["phone","هاتف الأستاذ (اختياري)"],["cls","القسم","classes"],["code","رمز الدخول (اتركه فارغًا ليُنشأ تلقائيًا)"]]},
+students:{one:"طالب",f:[["name","اسم الطالب"],["phone","هاتف الطالب (اختياري)"],["cls","القسم","classes"],["parent","الولي (اختر نفس الولي للإخوة)","parents"]]},
+parents:{one:"ولي",f:[["name","اسم الولي"],["phone","هاتف الولي (اختياري)"],["code","رمز الدخول (اتركه فارغًا ليُنشأ تلقائيًا)"]]},
 ads:{one:"إعلان",f:[["name","نص الإعلان"]]}};
+const tel=p=>p?`<br>الهاتف: <a href="tel:${esc(p)}"><bdi>${esc(p)}</bdi></a>`:"";
+const codeLine=x=>`<br>رمز الدخول: <b><bdi>${esc(x.code)}</bdi></b> <button type="button" onclick="copy('${esc(x.code)}')">نسخ</button>`;
+function copy(t){if(!t)return toast("لا يوجد رمز لنسخه");if(window.Android&&Android.copy)Android.copy(t);else{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}toast("نُسخ الرمز ✓")}
 function info(k,x){
+if(k==="ads")return stamp(x.at);
 if(k==="classes")return`${D.students.filter(s=>s.cls===x.id).length} طلبة · ${esc(D.teachers.filter(t=>t.cls===x.id).map(t=>t.name).join("، "))||"بلا أستاذ"}`;
-if(k==="teachers")return`${esc(nm("classes",x.cls)||"بلا قسم")}<br>رمز الدخول: <b><bdi>${esc(x.code)}</bdi></b>`;
-if(k==="students")return`${esc(nm("classes",x.cls)||"بلا قسم")} · الولي: ${esc(nm("parents",x.parent)||"غير مربوط")}`;
-if(k==="parents")return`الأبناء: ${esc(kids(x.id).map(s=>s.name).join("، "))||"لا أحد"}<br>رمز الدخول: <b><bdi>${esc(x.code)}</bdi></b>`;
+if(k==="teachers")return`${esc(nm("classes",x.cls)||"بلا قسم")}${tel(x.phone)}${codeLine(x)}`;
+if(k==="students")return`${esc(nm("classes",x.cls)||"بلا قسم")} · الولي: ${esc(nm("parents",x.parent)||"غير مربوط")}${tel(x.phone)}`;
+if(k==="parents")return`الأبناء: ${esc(kids(x.id).map(s=>s.name).join("، "))||"لا أحد"}${tel(x.phone)}${codeLine(x)}`;
 return""}
 function field([k,label,src],v){
-if(k==="code")return`<label for="f_code">${label}</label><input id="f_code" dir="ltr" autocomplete="off" value="${esc(v)}"><button type="button" style="width:100%;margin-top:6px" onclick="$('f_code').value=rnd('${page==="parents"?"P":"T"}')">إنشاء رمز تلقائي</button>`;
-if(!src)return`<label for="f_${k}">${label}</label><input id="f_${k}" value="${esc(v)}">`;
-return`<label for="f_${k}">${label}</label><select id="f_${k}"><option value="">— اختر —</option>${D[src].map(o=>`<option value="${o.id}" ${o.id===v?"selected":""}>${esc(o.name)}</option>`).join("")}${k==="parent"?'<option value="new">+ ولي جديد</option>':""}</select>${k==="parent"?'<input id="f_pname" placeholder="اسم الولي الجديد" style="margin-top:6px">':""}`}
+if(k==="code")return`<label for="f_code">${label}</label><input id="f_code" dir="ltr" autocomplete="off" value="${esc(v)}"><button type="button" style="width:100%;margin-top:6px" onclick="$('f_code').value=rnd('${page==="parents"?"P":"T"}')">إنشاء رمز تلقائي</button><button type="button" style="width:100%;margin-top:6px" onclick="copy($('f_code').value.trim())">نسخ الرمز</button>`;
+if(!src)return`<label for="f_${k}">${label}</label><input id="f_${k}" ${k==="phone"?'type="tel" dir="ltr"':""} value="${esc(v)}">`;
+return`<label for="f_${k}">${label}</label><select id="f_${k}"><option value="">— اختر —</option>${D[src].map(o=>`<option value="${o.id}" ${o.id===v?"selected":""}>${esc(o.name)}</option>`).join("")}${k==="parent"?'<option value="new">+ ولي جديد</option>':""}</select>${k==="parent"?'<input id="f_pname" placeholder="اسم الولي الجديد" style="margin-top:6px"><input id="f_pphone" type="tel" placeholder="هاتف الولي الجديد (اختياري)" style="margin-top:6px">':""}`}
 function crud(k){const E=ENT[k],x=edit?get(k,edit):null;
 return`<form class="card" onsubmit="event.preventDefault();submit_('${k}')"><h3>${x?"تعديل":"إضافة"} ${E.one}</h3>${E.f.map(f=>field(f,x?x[f[0]]:"")).join("")}<button class="main">${x?"حفظ التعديل":"إضافة"}</button>${x?`<button type="button" style="width:100%;margin-top:8px" onclick="edit=null;draw()">إلغاء التعديل</button>`:""}</form>
 ${k==="students"?`<div class="card"><input aria-label="بحث" placeholder="ابحث عن طالب" value="${esc(q)}" oninput="q=this.value;$('rows').innerHTML=rows('students')"></div>`:""}<div id="rows">${rows(k)}</div>`}
@@ -128,9 +132,10 @@ function submit_(k){const v={};for(const [f] of ENT[k].f)v[f]=$("f_"+f).value.tr
 if(!v.name)return toast("اكتب "+ENT[k].f[0][1]);
 if(v.code){const bad=checkCode(v.code,edit);if(bad)return toast(bad)}
 const pn=v.parent==="new"?$("f_pname").value.trim():"";if(v.parent==="new"&&!pn)return toast("اكتب اسم الولي");
+const pph=v.parent==="new"?$("f_pphone").value.trim():"";
 run(async()=>{const old=edit?get(k,edit):null;
 if(k==="teachers"||k==="parents")await person(k,old,v);
-else if(k==="students"){if(v.parent==="new")v.parent=await person("parents",null,{name:pn,phone:""});await ref(k,edit).set({name:v.name,classId:v.cls,parentUid:v.parent},{merge:true})}
+else if(k==="students"){if(v.parent==="new")v.parent=await person("parents",null,{name:pn,phone:pph});await ref(k,edit).set({name:v.name,phone:v.phone,classId:v.cls,parentUid:v.parent},{merge:true})}
 else if(k==="ads"){const r=ref(k,edit);await r.set({name:v.name,at:old?old.at:Date.now()});if(!old)notify({announcement:r.id}).then(n=>n||toast("نُشر الإعلان، لكن تعذّر الإشعار"),()=>toast("نُشر الإعلان، لكن تعذّر الإشعار"))}
 else await ref(k,edit).set({name:v.name});
 edit=null;toast("تم الحفظ ✓")})}
@@ -199,7 +204,7 @@ function reports(){return`<div class="card"><h2>تقارير PDF</h2><p class="m
 <button class="main" onclick="report(pdfStudent)">ملف التلميذ</button><button class="main" onclick="report(pdfSent)">سجل المرسل إلى الأولياء</button><button class="main" onclick="report(pdfFollow)">تقرير الغياب ومتابعة الحفظ</button></div>
 <div class="card"><h2>النسخة الاحتياطية</h2><p class="muted">تحوي رموز الدخول، فاحفظها في مكان آمن. يكفي مرة كل أسبوع.</p><button class="main" onclick="report(backup)">تنزيل نسخة احتياطية</button><label for="bf">استعادة من ملف</label><input type="file" id="bf" accept=".json,application/json"><button class="main" onclick="if(sure(this))report(restore)">استعادة البيانات</button></div>`}
 const inClass=()=>{const c=$("rc").value;return c?D.students.filter(s=>s.cls===c):D.students};
-function pdfLists(){const c=$("rc").value;printDoc("قوائم الأقسام والتلاميذ",[...D.classes,{id:"",name:"بلا قسم"}].filter(k=>c?k.id===c:k.id||D.students.some(s=>!s.cls)).map(k=>{const t=D.teachers.filter(t=>k.id&&t.cls===k.id).map(t=>t.name).join("، ");return`<h3>${esc(k.name)}${t?" · الأستاذ: "+esc(t):""}</h3>`+table(["#","التلميذ","الولي","الهاتف"],D.students.filter(s=>s.cls===k.id).map((s,i)=>{const p=get("parents",s.parent)||{};return[i+1,s.name,p.name,p.phone]}))}).join(""))}
+function pdfLists(){const c=$("rc").value;printDoc("قوائم الأقسام والتلاميذ",[...D.classes,{id:"",name:"بلا قسم"}].filter(k=>c?k.id===c:k.id||D.students.some(s=>!s.cls)).map(k=>{const t=D.teachers.filter(t=>k.id&&t.cls===k.id).map(t=>t.name).join("، ");return`<section><h3>${esc(k.name)}${t?" · الأستاذ: "+esc(t):""}</h3>`+table(["#","التلميذ","هاتف التلميذ","الولي","هاتف الولي"],D.students.filter(s=>s.cls===k.id).map((s,i)=>{const p=get("parents",s.parent)||{};return[i+1,s.name,s.phone,p.name,p.phone]}))+"</section>"}).join(""))}
 async function pdfStudent(){const s=get("students",$("rs").value);if(!s)return toast("لا يوجد تلميذ");const p=get("parents",s.parent)||{},r=range(),h=await history(s.id,r);
 printDoc("ملف التلميذ: "+s.name,table(["القسم","الأستاذ","الولي","الهاتف"],[[nm("classes",s.cls),D.teachers.filter(t=>s.cls&&t.cls===s.cls).map(t=>t.name).join("، "),p.name,p.phone]])+`<h3>المتابعة من ${r.a} إلى ${r.b}</h3>`+table(HEAD,h.map(line)))}
 async function pdfSent(){const r=range(),rows=await sentLog(inClass(),r),ads=D.ads.filter(a=>{const d=new Date(a.at);const k=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);return k>=r.a&&k<=r.b});
