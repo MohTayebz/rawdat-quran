@@ -76,6 +76,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* لتسجيل دخول الأستاذ وخروجه عند فتح التطبيق وإغلاقه */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        web.evaluateJavascript("window.presence&&presence(true)", null);
+    }
+
+    @Override
+    protected void onStop() {
+        web.evaluateJavascript("window.presence&&presence(false)", null);
+        super.onStop();
+    }
+
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         Uri uri = result == RESULT_OK && data != null ? data.getData() : null;

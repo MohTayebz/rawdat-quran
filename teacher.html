@@ -84,6 +84,14 @@ const hm=t=>t?new Date(t).toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-d
 let me=null,S=[],page="class",busy=false;
 function toast(t){$("msg").textContent=t;$("msg").style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>$("msg").style.display="none",4000)}
 function fail(e){const m={"permission-denied":"لا تملك الصلاحية، راجع الإدارة","auth/invalid-credential":"الرمز غير صحيح","auth/invalid-email":"الرمز غير صحيح","auth/network-request-failed":"لا يوجد اتصال بالإنترنت","auth/too-many-requests":"محاولات كثيرة، انتظر قليلًا","unavailable":"لا يوجد اتصال بالإنترنت"};toast(m[e.code]||"خطأ: "+(e.code||e.message))}
+/* دخول الأستاذ وخروجه: يُسجَّل تلقائيًا عند فتح التطبيق وإغلاقه */
+if(db.enablePersistence)db.enablePersistence().catch(()=>{});
+async function presence(on){if(!me)return;const d=today(),t=Date.now();
+try{if(me.day!==d){const x=(await logRef().get()).data();if(!me)return;me.in=(x&&x.in)||Date.now();me.day=d}
+await logRef().set(on?{in:me.in,online:true,seen:t}:{in:me.in,online:false,seen:t,out:t},{merge:true})}catch(e){}}
+document.addEventListener("visibilitychange",()=>presence(!document.hidden));
+window.addEventListener("pagehide",()=>presence(false));
+setInterval(()=>{if(!document.hidden)presence(true)},60000);
 const logRef=()=>db.collection("teacherLogs").doc(me.uid).collection("days").doc(today());
 const days=id=>db.collection("students").doc(id).collection("days");
 /* المقطع التالي بطول المقطع الحالي نفسه، إن كُتب على صورة: السورة 1-10 */
@@ -98,7 +106,7 @@ S=await Promise.all(st.map(async d=>{const h=(await days(d.id).orderBy("date","d
 const now=h.find(x=>x.date===today()),prev=h.find(x=>x.date<today());
 return{id:d.id,n:d.data().name,done:(now&&now.done)||(prev&&prev.next)||"",rate:(now&&now.rate)||"",next:(now&&now.next)||"",rev:now?now.rev||"":(prev&&prev.rev)||"",away:!!now&&now.st==="a",excuse:(now&&now.excuse)||""}}));
 S.sort((x,y)=>x.n.localeCompare(y.n,"ar"))}
-const l=logRef(),x=(await l.get()).data();me.in=(x&&x.in)||Date.now();me.out=x&&x.out;if(!x||!x.in)await l.set({in:me.in},{merge:true})}
+presence(true)}
 let D="";
 function draw(){
 if(!me){$("app").innerHTML=`<form class="card" onsubmit="event.preventDefault();login()"><h2 style="text-align:center">دخول الأستاذ</h2><label for="u">رمز الأستاذ (من الإدارة)</label><input id="u" dir="ltr" autocomplete="username" autocapitalize="characters" placeholder="T-XXXXXX"><button class="main" id="go">دخول</button></form>`;return}
@@ -117,13 +125,13 @@ function go(p){page=p;draw();scrollTo(0,0)}
 async function send(){const w=S.find(s=>!s.away&&!s.rate);if(w)return toast("لم تُقيّم بعد: "+w.n);if(busy)return;busy=true;
 try{const b=db.batch(),d=today();S.forEach(s=>b.set(days(s.id).doc(d),{date:d,sentAt:Date.now(),st:s.away?"a":"p",rate:s.rate,done:s.away?"":s.done,next:s.away?s.done:next(s),rev:s.rev||""},{merge:true}));
 let ok=false;const c=b.commit().then(()=>ok=true);await Promise.race([c,new Promise(r=>setTimeout(r,8000))]);if(!ok)toast("لم يتأكد الإرسال، تحقق من الإنترنت وأبقِ الصفحة مفتوحة");else{toast("حُفظت الحصة، جارٍ إشعار الأولياء…");
-try{let n=0;for(let i=0;i<S.length;i+=10)n+=await notify({date:d,students:S.slice(i,i+10).map(s=>s.id)});toast("وصل التقرير للإدارة ✓ وأُرسل "+n+" إشعارًا للأولياء")}catch(e){toast("حُفظت الحصة، لكن تعذّر إرسال الإشعارات")}}}catch(e){fail(e)}busy=false}
+try{notify({date:d,report:{total:S.length,away:S.filter(s=>s.away).map(s=>s.n)}}).catch(()=>{});let n=0;for(let i=0;i<S.length;i+=10)n+=await notify({date:d,students:S.slice(i,i+10).map(s=>s.id)});toast("وصل التقرير للإدارة ✓ وأُرسل "+n+" إشعارًا للأولياء")}catch(e){toast("حُفظت الحصة، لكن تعذّر إرسال الإشعارات")}}}catch(e){fail(e)}busy=false}
 const SENDER="https://rawdat-quran.schoolquran9.workers.dev";
 async function notify(body){const r=await fetch(SENDER,{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken(),"Content-Type":"application/json"},body:JSON.stringify(body)}),x=await r.json();if(!r.ok)throw new Error(x.error);return x.sent}
 async function login(){const c=$("u").value.trim().toLowerCase();if(!c)return toast("أدخل رمز الأستاذ");$("go").disabled=true;
 try{await auth.signInWithEmailAndPassword(c+"@rawda.app",c)}catch(e){fail(e);$("go").disabled=false}}
 async function logout(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent="اضغط ثانيةً لتأكيد الخروج";return}
-try{await Promise.race([logRef().set({out:Date.now()},{merge:true}),new Promise(r=>setTimeout(r,4000))])}catch(e){fail(e)}await auth.signOut()}
+try{await Promise.race([presence(false),new Promise(r=>setTimeout(r,4000))])}catch(e){fail(e)}await auth.signOut()}
 
 const stamp=t=>t?new Date(t).toLocaleString("ar-DZ",{dateStyle:"short",timeStyle:"short"}):"—";
 const table=(h,rows)=>rows.length?`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)||"—"}</td>`).join("")}</tr>`).join("")}</tbody></table>`:"<p>لا سجلات</p>";

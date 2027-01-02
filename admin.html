@@ -89,7 +89,7 @@ async function run(f){if(busy)return;busy=true;try{await f();await load();draw()
 async function load(){const col=async k=>(await db.collection(COL[k]||k).get()).docs.map(d=>{const x=d.data();return{...x,id:d.id,cls:x.classId||"",parent:x.parentUid||""}});
 const keys=["classes","teachers","parents","students","ads"],all=await Promise.all(keys.map(col));keys.forEach((k,i)=>D[k]=all[i].sort((a,b)=>k==="ads"?b.at-a.at:String(a.name).localeCompare(b.name,"ar")));
 D.school=((await db.collection("settings").doc("school").get()).data()||{}).name||"";
-D.logs={};await Promise.all(D.teachers.map(async t=>{D.logs[t.id]=(await db.collection("teacherLogs").doc(t.id).collection("days").doc(today()).get()).data()||{}}))}
+D.logs={};await Promise.all(D.teachers.map(async t=>{D.logs[t.id]=(await db.collection("teacherLogs").doc(t.id).collection("days").doc(today()).get()).data()||{}}));watchLogs()}
 /* حساب دخول جديد لرمز: لا يُخرج المدير من حسابه */
 async function account(code){const c=code.toLowerCase(),r=await maker.createUserWithEmailAndPassword(c+"@rawda.app",c);await maker.signOut();return r.user.uid}
 function checkCode(code,me){if(!/^[A-Za-z0-9._-]{6,30}$/.test(code)||/^\.|\.$|\.\./.test(code))return"الرمز: من 6 إلى 30 من الحروف اللاتينية أو الأرقام";
@@ -147,12 +147,20 @@ function renew(b,k,id){if(!sure(b))return;run(async()=>{await person(k,get(k,id)
 function title(){$("school").textContent=D.school||"۞ رَوْضَةُ القُرْآن ۞"}
 function saveSchool(){const name=$("sname").value.trim();run(async()=>{await db.collection("settings").doc("school").set({name});toast("حُفظ اسم المدرسة ✓")})}
 const hm=t=>t?new Date(t).toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}):"—";
+function logRows(){return D.teachers.map(t=>{const l=D.logs[t.id]||{},here=l.online&&Date.now()-l.seen<18e4;return`<div style="border-bottom:1px solid #eadfbd;padding:6px 0"><b>${esc(t.name)}</b> ${here?'<b style="color:#1f7a4d">● داخل التطبيق الآن</b>':""}<div class="muted">دخول: ${hm(l.in)} · خروج: ${here?"—":hm(l.online?l.seen:l.out)}</div></div>`}).join("")||"لا أساتذة"}
+function showLogs(){const e=$("logs");if(e)e.innerHTML=logRows()}
+let logStops=[],logDay="";
+function stopLogs(){logStops.forEach(f=>f());logStops=[]}
+function watchLogs(){stopLogs();logDay=today();D.teachers.forEach(t=>logStops.push(db.collection("teacherLogs").doc(t.id).collection("days").doc(logDay).onSnapshot(d=>{D.logs[t.id]=d.data()||{};showLogs()},fail)))}
+setInterval(()=>{if(!on)return;if(logDay!==today()){D.logs={};watchLogs()}showLogs()},60000);
+window.onPushToken=t=>{const u=auth.currentUser;if(u)db.collection("tokens").doc(u.uid).set({token:t}).catch(fail)};
+async function signOutAdmin(){try{await Promise.race([db.collection("tokens").doc(auth.currentUser.uid).delete(),new Promise(r=>setTimeout(r,3000))])}catch(e){}if(window.Android&&Android.pushOff)Android.pushOff();await auth.signOut()}
 function day(){const s=(v,l)=>`<div class="card stat"><b>${v}</b>${l}</div>`;
 return`<form class="card" onsubmit="event.preventDefault();saveSchool()"><label for="sname">اسم المدرسة</label><input id="sname" maxlength="60" value="${esc(D.school)}" placeholder="اكتب اسم مدرستكم"><button class="main">حفظ الاسم</button></form>
 <button class="main" style="margin:0 0 14px" onclick="go('today')">تقرير اليوم: الغياب والحفظ</button>
 <div class="stats">${s(D.students.length,"الطلبة")+s(D.teachers.length,"الأساتذة")+s(D.classes.length,"الأقسام")+s(D.parents.length,"الأولياء")}</div>
-<div class="card"><h3>دخول الأساتذة وخروجهم</h3>${D.teachers.map(t=>`<div class="row" style="border-bottom:1px solid #eadfbd;padding:6px 0"><b>${esc(t.name)}</b><span class="muted">دخول: ${hm((D.logs[t.id]||{}).in)} · خروج: ${hm((D.logs[t.id]||{}).out)}</span></div>`).join("")||"لا أساتذة"}</div>
-<button class="main" style="margin:0 0 10px" onclick="go('reports')">تقارير PDF والنسخ الاحتياطي</button><button class="main" style="margin:0 0 10px" onclick="run(async()=>toast('تم التحديث'))">تحديث البيانات</button><button class="del" style="width:100%" onclick="if(sure(this))auth.signOut()">تسجيل الخروج</button>`}
+<div class="card"><h3>دخول الأساتذة وخروجهم</h3><div id="logs">${logRows()}</div></div>
+<button class="main" style="margin:0 0 10px" onclick="go('reports')">تقارير PDF والنسخ الاحتياطي</button><button class="main" style="margin:0 0 10px" onclick="run(async()=>toast('تم التحديث'))">تحديث البيانات</button><button class="del" style="width:100%" onclick="if(sure(this))signOutAdmin()">تسجيل الخروج</button>`}
 async function login(){const b=$("go");b.disabled=true;try{await auth.signInWithEmailAndPassword($("u").value.trim(),$("pw").value)}catch(e){fail(e);b.disabled=false}}
 function go(p){page=p;edit=null;q="";stopWatch();if(p==="today")watch(today());draw();scrollTo(0,0)}
 /* تقرير الحصص: يتحدّث لحظة إرسال الأستاذ */
@@ -207,9 +215,9 @@ if(!x||x.app!=="rawdat"||!x.docs)return toast("الملف ليس نسخة احت
 const me=auth.currentUser&&auth.currentUser.uid,all=Object.entries(x.docs).filter(([p])=>ok.test(p)&&p!=="users/"+me);
 for(let i=0;i<all.length;i+=400){const b=db.batch();all.slice(i,i+400).forEach(([p,v])=>b.set(db.doc(p),v));await b.commit()}
 await load();draw();toast("استُعيدت البيانات ✓")}
-auth.onAuthStateChanged(async u=>{on=false;stopWatch();if(!u)return draw();
+auth.onAuthStateChanged(async u=>{on=false;stopWatch();stopLogs();if(!u)return draw();
 try{const me=(await U(u.uid).get()).data();if(!me||me.role!=="admin"){await auth.signOut();return toast("هذا الحساب ليس حساب الإدارة: راجع مستند users")}
-await load();on=true;page="day";draw()}catch(e){draw();fail(e)}});
+await load();on=true;page="day";draw();if(window.Android&&Android.pushOn)Android.pushOn()}catch(e){draw();fail(e)}});
 </script>
 </body>
 </html>

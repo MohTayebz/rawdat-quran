@@ -61,7 +61,20 @@ export default {
         return reply({ sent: (await push({ topic: "parents" }, "إعلان من المدرسة", a.name, token)) ? 1 : 0 });
       }
       // 3) حصة الأستاذ: عشرة تلاميذ على الأكثر في الطلب الواحد (حدّ الخطة المجانية)
-      if (!me || me.role !== "teacher" || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !Array.isArray(input.students)) return reply({ error: "not allowed" }, 403);
+      if (!me || me.role !== "teacher" || !/^\d{4}-\d{2}-\d{2}$/.test(input.date) || !(Array.isArray(input.students) || input.report)) return reply({ error: "not allowed" }, 403);
+      // تقرير نهاية الحصة: إشعار لهاتف الإدارة
+      if (input.report) {
+        const t = await doc("teachers/" + uid, token);
+        const names = (Array.isArray(input.report.away) ? input.report.away : []).filter((n) => typeof n === "string").slice(0, 40).map((n) => n.slice(0, 60));
+        const q = await (await fetch(DOCS.slice(0, -1) + ":runQuery", { method: "POST", headers: { Authorization: "Bearer " + token }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "users" }], where: { fieldFilter: { field: { fieldPath: "role" }, op: "EQUAL", value: { stringValue: "admin" } } }, limit: 3 } }) })).json();
+        let admin = 0;
+        for (const row of q.filter((x) => x.document)) {
+          const a = await doc("tokens/" + row.document.name.split("/").pop(), token);
+          if (a && a.token && (await push({ token: a.token }, "انتهت حصة " + ((t && t.name) || "أستاذ"),
+            names.length ? `الغائبون (${names.length}): ${names.join("، ")}` : "لا غياب، الجميع حاضرون", token))) admin++;
+        }
+        return reply({ admin });
+      }
       let sent = 0;
       for (const id of input.students.slice(0, 10).filter(safe)) {
         const s = await doc("students/" + id, token);
