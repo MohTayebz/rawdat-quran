@@ -34,6 +34,11 @@ public class MainActivity extends Activity {
             }
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if ("tel".equals(r.getUrl().getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_DIAL, r.getUrl())); }
+                    catch (android.content.ActivityNotFoundException e) { Toast.makeText(MainActivity.this, "لا يمكن الاتصال من هذا الجهاز", Toast.LENGTH_LONG).show(); }
+                    return true;
+                }
                 return !"appassets.androidplatform.net".equals(r.getUrl().getHost());
             }
         });

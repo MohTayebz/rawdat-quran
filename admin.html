@@ -220,9 +220,19 @@ if(!x||x.app!=="rawdat"||!x.docs)return toast("الملف ليس نسخة احت
 const me=auth.currentUser&&auth.currentUser.uid,all=Object.entries(x.docs).filter(([p])=>ok.test(p)&&p!=="users/"+me);
 for(let i=0;i<all.length;i+=400){const b=db.batch();all.slice(i,i+400).forEach(([p,v])=>b.set(db.doc(p),v));await b.commit()}
 await load();draw();toast("استُعيدت البيانات ✓")}
-auth.onAuthStateChanged(async u=>{on=false;stopWatch();stopLogs();if(!u)return draw();
+/* رسالة الانتظار: تظهر مع كل حفظ وملف واتصال ودخول وخروج */
+document.body.insertAdjacentHTML("beforeend",'<div id="wait" role="status"><div><i></i>انتظر قليلًا من فضلك ....</div></div>');
+document.head.insertAdjacentHTML("beforeend","<style>#wait{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,40,30,.55);z-index:20;padding:24px}#wait div{background:#fffaf0;color:#0f3d2e;border:2px solid #c9a227;border-radius:22px;padding:24px 28px;text-align:center;font-size:1.25rem;font-weight:700}#wait i{display:block;width:44px;height:44px;margin:0 auto 14px;border:5px solid #eadfbd;border-top-color:#0f3d2e;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#msg{z-index:30}@media print{#wait{display:none!important}}</style>");
+let waits=0,waitHide,waitCap;
+const hideWait=()=>$("wait").style.display="none";
+function waitOn(){waits++;clearTimeout(waitHide);clearTimeout(waitCap);$("wait").style.display="flex";waitCap=setTimeout(()=>{waits=0;hideWait();toast("تأخر الاتصال، تحقق من الإنترنت")},20000)}
+function waitOff(){waits=Math.max(0,waits-1);if(!waits){clearTimeout(waitCap);waitHide=setTimeout(hideWait,700)}}
+const wrap=f=>async(...a)=>{waitOn();try{return await f(...a)}finally{waitOff()}};
+run=wrap(run);report=wrap(report);login=wrap(login);signOutAdmin=wrap(signOutAdmin);
+document.addEventListener("click",e=>{if(e.target.closest('a[href^="tel:"]')){waitOn();setTimeout(waitOff,800)}});
+auth.onAuthStateChanged(wrap(async u=>{on=false;stopWatch();stopLogs();if(!u)return draw();
 try{const me=(await U(u.uid).get()).data();if(!me||me.role!=="admin"){await auth.signOut();return toast("هذا الحساب ليس حساب الإدارة: راجع مستند users")}
-await load();on=true;page="day";draw();if(window.Android&&Android.pushOn)Android.pushOn()}catch(e){draw();fail(e)}});
+await load();on=true;page="day";draw();if(window.Android&&Android.pushOn)Android.pushOn()}catch(e){draw();fail(e)}}));
 </script>
 </body>
 </html>

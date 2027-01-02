@@ -157,9 +157,19 @@ const who=()=>`<p>${esc(me.cname)} · الأستاذ: ${esc(me.name)}</p>`;
 function pdfList(){printDoc("قائمة القسم",who()+table(["#","التلميذ"],S.map((s,i)=>[i+1,s.n])))}
 async function pdfStudent(){const s=S.find(x=>x.id===$("rs").value);if(!s)return toast("لا يوجد تلميذ");const r=range();printDoc("ملف التلميذ: "+s.n,who()+`<p>من ${r.a} إلى ${r.b}</p>`+table(HEAD,(await history(s.id,r)).map(line)))}
 async function pdfSent(){const r=range();printDoc(`سجل المرسل إلى الأولياء من ${r.a} إلى ${r.b}`,who()+table(["التلميذ",...HEAD],await sentLog(S,r)))}
-auth.onAuthStateChanged(async u=>{me=null;page="class";if(!u)return draw();
+/* رسالة الانتظار: تظهر مع كل حفظ وملف واتصال ودخول وخروج */
+document.body.insertAdjacentHTML("beforeend",'<div id="wait" role="status"><div><i></i>انتظر قليلًا من فضلك ....</div></div>');
+document.head.insertAdjacentHTML("beforeend","<style>#wait{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,40,30,.55);z-index:20;padding:24px}#wait div{background:#fffaf0;color:#0f3d2e;border:2px solid #c9a227;border-radius:22px;padding:24px 28px;text-align:center;font-size:1.25rem;font-weight:700}#wait i{display:block;width:44px;height:44px;margin:0 auto 14px;border:5px solid #eadfbd;border-top-color:#0f3d2e;border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#msg{z-index:30}@media print{#wait{display:none!important}}</style>");
+let waits=0,waitHide,waitCap;
+const hideWait=()=>$("wait").style.display="none";
+function waitOn(){waits++;clearTimeout(waitHide);clearTimeout(waitCap);$("wait").style.display="flex";waitCap=setTimeout(()=>{waits=0;hideWait();toast("تأخر الاتصال، تحقق من الإنترنت")},20000)}
+function waitOff(){waits=Math.max(0,waits-1);if(!waits){clearTimeout(waitCap);waitHide=setTimeout(hideWait,700)}}
+const wrap=f=>async(...a)=>{waitOn();try{return await f(...a)}finally{waitOff()}};
+send=wrap(send);report=wrap(report);login=wrap(login);
+logout=(f=>b=>b.dataset.ok?wrap(f)(b):f(b))(logout);
+auth.onAuthStateChanged(wrap(async u=>{me=null;page="class";if(!u)return draw();
 try{const r=(await db.collection("users").doc(u.uid).get()).data();if(!r||r.role!=="teacher"){await auth.signOut();return toast("هذا الرمز ليس لأستاذ")}
-await load(u.uid);draw()}catch(e){me=null;draw();fail(e)}});
+await load(u.uid);draw()}catch(e){me=null;draw();fail(e)}}));
 </script>
 </body>
 </html>
