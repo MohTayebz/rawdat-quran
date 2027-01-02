@@ -149,14 +149,27 @@ function saveSchool(){const name=$("sname").value.trim();run(async()=>{await db.
 const hm=t=>t?new Date(t).toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}):"—";
 function day(){const s=(v,l)=>`<div class="card stat"><b>${v}</b>${l}</div>`;
 return`<form class="card" onsubmit="event.preventDefault();saveSchool()"><label for="sname">اسم المدرسة</label><input id="sname" maxlength="60" value="${esc(D.school)}" placeholder="اكتب اسم مدرستكم"><button class="main">حفظ الاسم</button></form>
+<button class="main" style="margin:0 0 14px" onclick="go('today')">تقرير اليوم: الغياب والحفظ</button>
 <div class="stats">${s(D.students.length,"الطلبة")+s(D.teachers.length,"الأساتذة")+s(D.classes.length,"الأقسام")+s(D.parents.length,"الأولياء")}</div>
 <div class="card"><h3>دخول الأساتذة وخروجهم</h3>${D.teachers.map(t=>`<div class="row" style="border-bottom:1px solid #eadfbd;padding:6px 0"><b>${esc(t.name)}</b><span class="muted">دخول: ${hm((D.logs[t.id]||{}).in)} · خروج: ${hm((D.logs[t.id]||{}).out)}</span></div>`).join("")||"لا أساتذة"}</div>
 <button class="main" style="margin:0 0 10px" onclick="go('reports')">تقارير PDF والنسخ الاحتياطي</button><button class="main" style="margin:0 0 10px" onclick="run(async()=>toast('تم التحديث'))">تحديث البيانات</button><button class="del" style="width:100%" onclick="if(sure(this))auth.signOut()">تسجيل الخروج</button>`}
 async function login(){const b=$("go");b.disabled=true;try{await auth.signInWithEmailAndPassword($("u").value.trim(),$("pw").value)}catch(e){fail(e);b.disabled=false}}
-function go(p){page=p;edit=null;q="";draw();scrollTo(0,0)}
+function go(p){page=p;edit=null;q="";stopWatch();if(p==="today")watch(today());draw();scrollTo(0,0)}
+/* تقرير الحصص: يتحدّث لحظة إرسال الأستاذ */
+let stops=[],live={},shown="";
+function stopWatch(){stops.forEach(f=>f());stops=[]}
+function watch(date){stopWatch();shown=date;live={};D.students.forEach(s=>stops.push(db.collection("students").doc(s.id).collection("days").doc(date).onSnapshot(d=>{live[s.id]=d.data();if(page==="today"&&on)draw()},fail)))}
+const hmt=t=>t?new Date(t).toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}):"";
+function groups(){return[...D.classes,{id:"",name:"بلا قسم"}].map(c=>{const l=D.students.filter(s=>s.cls===c.id),got=l.filter(s=>live[s.id]);return{c,l,got,abs:got.filter(s=>live[s.id].st==="a"),at:Math.max(0,...got.map(s=>live[s.id].sentAt||0))}}).filter(g=>g.l.length)}
+function todayView(){const G=groups(),n=G.reduce((a,g)=>a+g.abs.length,0);
+return`<div class="card"><h2>تقرير الحصص</h2><label for="td">التاريخ</label><input type="date" id="td" value="${shown}" onchange="watch(this.value||today());draw()"><h3 style="color:var(--red)">عدد الغائبين: ${n}</h3><button class="main" onclick="pdfDay()">حفظ التقرير PDF</button></div>`+
+(G.map(g=>`<div class="card"><h3>${esc(g.c.name)}</h3><div class="muted">${g.got.length?`أُرسلت ${hmt(g.at)} · حاضرون: ${g.got.length-g.abs.length} · غائبون: ${g.abs.length}`:"لم تُرسل الحصة بعد"}</div>${g.got.map(s=>{const d=live[s.id];return`<div style="border-top:1px solid #eadfbd;padding:6px 0"><b>${esc(s.name)}</b>${d.st==="a"?` <b style="color:var(--red)">غائب</b>${d.excuse?`<div class="muted">العذر: ${esc(d.excuse)}</div>`:""}`:`<div class="muted">الحفظ: ${esc(d.done)||"—"} · التكرار: ${esc(d.rev)||"—"} · ${esc(d.rate)}</div>`}</div>`}).join("")}</div>`).join("")||'<div class="card">لا طلبة بعد.</div>')}
+function pdfDay(){printDoc("تقرير حصص يوم "+shown,groups().map(g=>`<h3>${esc(g.c.name)} · ${g.got.length?"أُرسلت "+hmt(g.at):"لم تُرسل"} · الغائبون: ${g.abs.length}</h3>`+table(["التلميذ",...HEAD],g.got.map(s=>[s.name,...line(live[s.id])]))).join(""))}
+async function pdfFollow(){const r=range(),rows=await Promise.all(inClass().map(async s=>{const h=await history(s.id,r),c=k=>h.filter(x=>x.rate===k).length,last=[...h].reverse().find(x=>x.st!=="a");return[s.name,nm("classes",s.cls),String(h.length),String(h.filter(x=>x.st==="a").length),String(c("ممتاز")),String(c("جيد")),String(c("يعاد")),last&&last.done]}));
+printDoc(`تقرير الغياب ومتابعة الحفظ من ${r.a} إلى ${r.b}`,table(["التلميذ","القسم","الحصص","الغياب","ممتاز","جيد","يعاد","آخر حفظ"],rows))}
 function draw(){title();$("nav").style.display=on?"flex":"none";
 if(!on){$("app").innerHTML=`<form class="card" onsubmit="event.preventDefault();login()"><h2 style="text-align:center">دخول الإدارة</h2><label for="u">البريد</label><input id="u" type="email" dir="ltr" value="admin@rawda.app" autocomplete="username"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password"><button class="main" id="go">دخول</button></form>`;return}
-$("app").innerHTML=page==="day"?day():page==="reports"?reports():crud(page);
+$("app").innerHTML=page==="day"?day():page==="reports"?reports():page==="today"?todayView():crud(page);
 $("nav").innerHTML=[["day","اليوم"],["classes","الأقسام"],["teachers","الأساتذة"],["students","الطلبة"],["parents","الأولياء"],["ads","إعلان"]].map(([k,t])=>`<button class="${page===k?"on":""}" onclick="go('${k}')">${ico(k)}${t}</button>`).join("")}
 
 const stamp=t=>t?new Date(t).toLocaleString("ar-DZ",{dateStyle:"short",timeStyle:"short"}):"—";
@@ -165,8 +178,8 @@ function printDoc(title,body){$("print").innerHTML=`<h1>${esc($("school").textCo
 const range=()=>({a:$("from").value,b:$("to").value});
 const period=()=>{const n=Date.now(),d=t=>{const x=new Date(t);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};return`<div class="two"><div><label for="from">من</label><input type="date" id="from" value="${d(n-30*864e5)}"></div><div><label for="to">إلى</label><input type="date" id="to" value="${d(n)}"></div></div>`};
 async function history(sid,r){return(await db.collection("students").doc(sid).collection("days").where("date",">=",r.a).where("date","<=",r.b).orderBy("date").get()).docs.map(d=>d.data())}
-const HEAD=["التاريخ","وقت الإرسال","الحضور","الحفظ","التقدير","واجب الغد","عذر الولي"];
-const line=h=>[h.date,stamp(h.sentAt),h.st==="a"?"غائب":h.st==="p"?"حاضر":"",h.done,h.rate,h.next,h.excuse];
+const HEAD=["التاريخ","وقت الإرسال","الحضور","الحفظ","تكرار القديم","التقدير","واجب الغد","عذر الولي"];
+const line=h=>[h.date,stamp(h.sentAt),h.st==="a"?"غائب":h.st==="p"?"حاضر":"",h.done,h.st==="a"?"":h.rev,h.rate,h.next,h.excuse];
 async function sentLog(list,r){const all=await Promise.all(list.map(async s=>[s,await history(s.id,r)]));return all.flatMap(([s,h])=>h.map(x=>[s.n||s.name,...line(x)])).sort((x,y)=>String(x[1]).localeCompare(String(y[1])))}
 let working=false;
 async function report(f){if(working)return;working=true;toast("جارٍ تجهيز الملف…");try{await f()}catch(e){fail(e)}working=false}
@@ -175,7 +188,7 @@ function reports(){return`<div class="card"><h2>تقارير PDF</h2><p class="m
 <label for="rc">القسم</label><select id="rc"><option value="">كل الأقسام</option>${D.classes.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
 <button class="main" onclick="report(pdfLists)">قوائم الأقسام والتلاميذ</button>
 <label for="rs">التلميذ</label><select id="rs">${D.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select>${period()}
-<button class="main" onclick="report(pdfStudent)">ملف التلميذ</button><button class="main" onclick="report(pdfSent)">سجل المرسل إلى الأولياء</button></div>
+<button class="main" onclick="report(pdfStudent)">ملف التلميذ</button><button class="main" onclick="report(pdfSent)">سجل المرسل إلى الأولياء</button><button class="main" onclick="report(pdfFollow)">تقرير الغياب ومتابعة الحفظ</button></div>
 <div class="card"><h2>النسخة الاحتياطية</h2><p class="muted">تحوي رموز الدخول، فاحفظها في مكان آمن. يكفي مرة كل أسبوع.</p><button class="main" onclick="report(backup)">تنزيل نسخة احتياطية</button><label for="bf">استعادة من ملف</label><input type="file" id="bf" accept=".json,application/json"><button class="main" onclick="if(sure(this))report(restore)">استعادة البيانات</button></div>`}
 const inClass=()=>{const c=$("rc").value;return c?D.students.filter(s=>s.cls===c):D.students};
 function pdfLists(){const c=$("rc").value;printDoc("قوائم الأقسام والتلاميذ",[...D.classes,{id:"",name:"بلا قسم"}].filter(k=>c?k.id===c:k.id||D.students.some(s=>!s.cls)).map(k=>{const t=D.teachers.filter(t=>k.id&&t.cls===k.id).map(t=>t.name).join("، ");return`<h3>${esc(k.name)}${t?" · الأستاذ: "+esc(t):""}</h3>`+table(["#","التلميذ","الولي","الهاتف"],D.students.filter(s=>s.cls===k.id).map((s,i)=>{const p=get("parents",s.parent)||{};return[i+1,s.name,p.name,p.phone]}))}).join(""))}
@@ -194,7 +207,7 @@ if(!x||x.app!=="rawdat"||!x.docs)return toast("الملف ليس نسخة احت
 const me=auth.currentUser&&auth.currentUser.uid,all=Object.entries(x.docs).filter(([p])=>ok.test(p)&&p!=="users/"+me);
 for(let i=0;i<all.length;i+=400){const b=db.batch();all.slice(i,i+400).forEach(([p,v])=>b.set(db.doc(p),v));await b.commit()}
 await load();draw();toast("استُعيدت البيانات ✓")}
-auth.onAuthStateChanged(async u=>{on=false;if(!u)return draw();
+auth.onAuthStateChanged(async u=>{on=false;stopWatch();if(!u)return draw();
 try{const me=(await U(u.uid).get()).data();if(!me||me.role!=="admin"){await auth.signOut();return toast("هذا الحساب ليس حساب الإدارة: راجع مستند users")}
 await load();on=true;page="day";draw()}catch(e){draw();fail(e)}});
 </script>

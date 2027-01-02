@@ -96,7 +96,7 @@ S=[];if(me.cls){me.cname=((await db.collection("classes").doc(me.cls).get()).dat
 const st=(await db.collection("students").where("classId","==",me.cls).get()).docs;
 S=await Promise.all(st.map(async d=>{const h=(await days(d.id).orderBy("date","desc").limit(2).get()).docs.map(x=>x.data());
 const now=h.find(x=>x.date===today()),prev=h.find(x=>x.date<today());
-return{id:d.id,n:d.data().name,done:(now&&now.done)||(prev&&prev.next)||"",rate:(now&&now.rate)||"",next:(now&&now.next)||"",away:!!now&&now.st==="a",excuse:(now&&now.excuse)||""}}));
+return{id:d.id,n:d.data().name,done:(now&&now.done)||(prev&&prev.next)||"",rate:(now&&now.rate)||"",next:(now&&now.next)||"",rev:now?now.rev||"":(prev&&prev.rev)||"",away:!!now&&now.st==="a",excuse:(now&&now.excuse)||""}}));
 S.sort((x,y)=>x.n.localeCompare(y.n,"ar"))}
 const l=logRef(),x=(await l.get()).data();me.in=(x&&x.in)||Date.now();me.out=x&&x.out;if(!x||!x.in)await l.set({in:me.in},{merge:true})}
 let D="";
@@ -107,16 +107,17 @@ const left=S.filter(s=>!s.away&&!s.rate).length;
 $("app").innerHTML=`<div class="card row" style="padding:10px 16px"><div><b>${esc(me.name)}</b><div class="muted">${esc(me.cname)||"لم يُسند إليك قسم بعد"}</div></div><button onclick="go('me')">حسابي</button></div>`+
 S.map((s,i)=>`<div class="card" style="padding:12px 16px"><h3>${esc(s.n)}</h3>${s.excuse?`<div class="muted">عذر الولي: ${esc(s.excuse)}</div>`:""}
 <input aria-label="حفظ اليوم" placeholder="حفظ اليوم، مثال: الملك 1-10" value="${esc(s.done)}" onchange="S[${i}].done=this.value.trim();S[${i}].next='';draw()">
+<input aria-label="تكرار القديم" placeholder="تكرار القديم، مثال: الحزب 60" style="margin-top:6px" value="${esc(s.rev)}" onchange="S[${i}].rev=this.value.trim()">
 <div class="att">${R.map(r=>`<button class="${s.rate===r?"on":""}" ${s.away?'disabled style="opacity:.35"':""} onclick="rate(${i},'${r}')">${r}</button>`).join("")}<button class="${s.away?"on a":""}" onclick="away(${i})">غائب</button></div>
 ${s.rate?`<label>واجب الغد</label><input aria-label="واجب الغد" placeholder="اكتب واجب الغد" value="${esc(next(s))}" onchange="S[${i}].next=this.value.trim()">`:""}</div>`).join("")+
-(S.length?`<button class="main" id="send" onclick="send()">${left?"بقي "+left+" بلا تقدير":"حفظ الحصة ✓"}</button>`:'<div class="card muted">لا طلبة في قسمك بعد.</div>')}
+(S.length?`<button class="main" id="send" onclick="send()">${left?"بقي "+left+" بلا تقدير":"إنهاء الحصة وإرسالها ✓"}</button>`:'<div class="card muted">لا طلبة في قسمك بعد.</div>')}
 function rate(i,r){Object.assign(S[i],{rate:r,next:""});draw()}
 function away(i){Object.assign(S[i],{away:!S[i].away,rate:"",next:""});draw()}
 function go(p){page=p;draw();scrollTo(0,0)}
 async function send(){const w=S.find(s=>!s.away&&!s.rate);if(w)return toast("لم تُقيّم بعد: "+w.n);if(busy)return;busy=true;
-try{const b=db.batch(),d=today();S.forEach(s=>b.set(days(s.id).doc(d),{date:d,sentAt:Date.now(),st:s.away?"a":"p",rate:s.rate,done:s.away?"":s.done,next:s.away?s.done:next(s)},{merge:true}));
+try{const b=db.batch(),d=today();S.forEach(s=>b.set(days(s.id).doc(d),{date:d,sentAt:Date.now(),st:s.away?"a":"p",rate:s.rate,done:s.away?"":s.done,next:s.away?s.done:next(s),rev:s.rev||""},{merge:true}));
 let ok=false;const c=b.commit().then(()=>ok=true);await Promise.race([c,new Promise(r=>setTimeout(r,8000))]);if(!ok)toast("لم يتأكد الإرسال، تحقق من الإنترنت وأبقِ الصفحة مفتوحة");else{toast("حُفظت الحصة، جارٍ إشعار الأولياء…");
-try{let n=0;for(let i=0;i<S.length;i+=10)n+=await notify({date:d,students:S.slice(i,i+10).map(s=>s.id)});toast("حُفظت الحصة ✓ وأُرسل "+n+" إشعارًا")}catch(e){toast("حُفظت الحصة، لكن تعذّر إرسال الإشعارات")}}}catch(e){fail(e)}busy=false}
+try{let n=0;for(let i=0;i<S.length;i+=10)n+=await notify({date:d,students:S.slice(i,i+10).map(s=>s.id)});toast("وصل التقرير للإدارة ✓ وأُرسل "+n+" إشعارًا للأولياء")}catch(e){toast("حُفظت الحصة، لكن تعذّر إرسال الإشعارات")}}}catch(e){fail(e)}busy=false}
 const SENDER="https://rawdat-quran.schoolquran9.workers.dev";
 async function notify(body){const r=await fetch(SENDER,{method:"POST",headers:{Authorization:"Bearer "+await auth.currentUser.getIdToken(),"Content-Type":"application/json"},body:JSON.stringify(body)}),x=await r.json();if(!r.ok)throw new Error(x.error);return x.sent}
 async function login(){const c=$("u").value.trim().toLowerCase();if(!c)return toast("أدخل رمز الأستاذ");$("go").disabled=true;
@@ -130,8 +131,8 @@ function printDoc(title,body){$("print").innerHTML=`<h1>${esc($("school").textCo
 const range=()=>({a:$("from").value,b:$("to").value});
 const period=()=>{const n=Date.now(),d=t=>{const x=new Date(t);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};return`<div class="two"><div><label for="from">من</label><input type="date" id="from" value="${d(n-30*864e5)}"></div><div><label for="to">إلى</label><input type="date" id="to" value="${d(n)}"></div></div>`};
 async function history(sid,r){return(await db.collection("students").doc(sid).collection("days").where("date",">=",r.a).where("date","<=",r.b).orderBy("date").get()).docs.map(d=>d.data())}
-const HEAD=["التاريخ","وقت الإرسال","الحضور","الحفظ","التقدير","واجب الغد","عذر الولي"];
-const line=h=>[h.date,stamp(h.sentAt),h.st==="a"?"غائب":h.st==="p"?"حاضر":"",h.done,h.rate,h.next,h.excuse];
+const HEAD=["التاريخ","وقت الإرسال","الحضور","الحفظ","تكرار القديم","التقدير","واجب الغد","عذر الولي"];
+const line=h=>[h.date,stamp(h.sentAt),h.st==="a"?"غائب":h.st==="p"?"حاضر":"",h.done,h.st==="a"?"":h.rev,h.rate,h.next,h.excuse];
 async function sentLog(list,r){const all=await Promise.all(list.map(async s=>[s,await history(s.id,r)]));return all.flatMap(([s,h])=>h.map(x=>[s.n||s.name,...line(x)])).sort((x,y)=>String(x[1]).localeCompare(String(y[1])))}
 let working=false;
 async function report(f){if(working)return;working=true;toast("جارٍ تجهيز الملف…");try{await f()}catch(e){fail(e)}working=false}

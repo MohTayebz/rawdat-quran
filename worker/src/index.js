@@ -72,7 +72,7 @@ export default {
         if (!d) continue;
         const away = d.st === "a";
         if (await push({ token: t.token }, away ? "غياب " + s.name : "حصة " + s.name,
-          away ? "تغيّب عن الحصة يوم " + input.date : `التقدير: ${d.rate || "—"} · الواجب القادم: ${d.next || "—"}`, token)) sent++;
+          away ? "تغيّب عن الحصة يوم " + input.date : `الحفظ: ${d.done || "—"} · التكرار: ${d.rev || "—"} · التقدير: ${d.rate || "—"} · الواجب: ${d.next || "—"}`, token)) sent++;
       }
       return reply({ sent });
     } catch (e) {
